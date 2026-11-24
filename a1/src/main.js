@@ -1,7 +1,6 @@
-// Assignment 1: a gaze-only memory game (my-interaction.js) on top of the Lab 3 snapshot.
-// Lab 3 snapshot: Lab 2 + gaze activation with dwell, a 3D menu, teleport pads, spatial audio with captions, a safe harbor
-// (Pause / Restart / Exit by gaze), an input fallback chain, accessibility settings (saved), high contrast, seated mode and a
-// timed gaze trial.
+// Assignment 1: a gaze-only memory game (my-interaction.js) on top of the Lab 3 snapshot, cleaned up so the scene holds only the
+// game and what it needs: the tiles, one glass settings panel (gaze), two teleport pads, the safe-harbor dock (Pause / Restart /
+// Exit), captions, the reticle with its dwell ring, background music (PositionalAudio) and the input badge.
 import * as THREE from 'three';
 import { VRButton } from 'three/addons/webxr/VRButton.js';
 import './style.css';
@@ -17,15 +16,13 @@ import { createSettingsPanel } from './settings-panel.js';
 import { Captions } from './captions.js';
 import { GazeSystem } from './gaze.js';
 import { SpatialAudio } from './audio.js';
-import { createMenu, createPads, createSpeaker } from './menu.js';
+import { createPads } from './menu.js';
 import { Trial } from './trial.js';
 import { InputChain } from './input.js';
 import { InputBadge } from './badge.js';
 import { createSeated } from './seated.js';
 import { createSafeHarbour } from './safe.js';
 import { angularSize, angularSizes } from './measure.js';
-import { applyPreset, presetNames } from './my-comfort.js';
-import { addMyContent } from './my-scene.js';
 import { addMyTargets } from './my-interaction.js';
 import { applyAdaptations, detectPlatform } from './adapt.js';
 import { addFooter } from './footer.js';
@@ -36,7 +33,6 @@ const renderer = new THREE.WebGLRenderer({ antialias: !platform.noAntialias });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 const adapt = applyAdaptations({ renderer, platform });   // my adaptations + URL switches ?pr= ?fb= ?fov=; must run before any XR session
 renderer.xr.enabled = true;                       // lets the same renderer present to a headset
-renderer.shadowMap.enabled = true;                // shadows themselves are switched on and off with the Shadows button
 document.body.append(renderer.domElement);
 
 const scene = new THREE.Scene();
@@ -47,8 +43,6 @@ camera.position.set(0, 1.6, 0);                   // standing eye height (the he
 scene.add(rig);
 
 const env = createEnvironment(scene);
-const mine = addMyContent(scene);
-mine.mine.castShadow = mine.mine.receiveShadow = true;
 const look = new LookControls(camera, renderer.domElement, settings);
 const stereo = new StereoMode(renderer, settings.ipd);   // side-by-side stereo for a phone viewer (stereo.js)
 stereo.setFit(settings.viewerFit, settings.lensSpacing);   // Viewer fit: each eye under its lens (Settings panel)
@@ -61,30 +55,19 @@ const captions = new Captions(camera);                  // head-locked caption s
 const audio = new SpatialAudio(camera, captions);       // listener on the camera, generated sounds (audio.js)
 const seated = createSeated({ rig, camera, renderer, say: (t) => captions.say(t, 3) });   // owns rig.position.y (seated.js)
 const gaze = new GazeSystem({ renderer, camera });      // reticle, dwell timer, progress ring (gaze.js)
-const speaker = createSpeaker({ scene, gaze });         // the orange sphere: look at it to mute or unmute
-audio.attach(speaker.mesh);                             // humming PositionalAudio on the speaker
-const pads = createPads({ scene, gaze, comfort });      // teleport pads on the floor (menu.js)
-let presetIndex = 0;
-const presetBtn = button('Comfort preset', (e) => {   // applies the next preset from my-comfort.js and shows its name on the button
-  const name = presetNames[presetIndex];
-  presetIndex = (presetIndex + 1) % presetNames.length;
-  applyPreset(name);
-  e.currentTarget.textContent = `Comfort: ${name}`;
-  captions.say(`Comfort preset: ${name}`, 2);
-});
-const panel = createSettingsPanel({ sections: ['xp', 'comfort', 'access'], comfortButtons: [presetBtn] });   // IPD ... volume, trial, Reset height (settings-panel.js)
+const music = new THREE.Object3D();                     // invisible: the music comes from behind and above the tiles
+music.position.set(0, 3, -7);
+scene.add(music);
+audio.attach(music);                                    // background music as PositionalAudio (audio.js)
+const pads = createPads({ scene, gaze, comfort });      // two teleport pads on the floor: Home and Closer (menu.js)
 const trial = new Trial({
   scene, camera, renderer, gaze,
   onSay: (t, s) => captions.say(t, s),
-  onDone: (text) => panel.addResult(text),
+  onDone: (text, mean) => panel.addResult(text, mean),
 });
-panel.onStartTrial = () => trial.start(10);
-panel.onResetHeight = () => seated.reset();
-panel.onReset = () => { presetIndex = 0; presetBtn.textContent = 'Comfort preset'; };   // the defaults are no preset
-const menu = createMenu({ scene, gaze, actions: {     // the 3D menu to the right of the start position (menu.js)
+const panel = createSettingsPanel({ scene, gaze, actions: {   // the one settings panel: glass, in the scene, by gaze (settings-panel.js)
   turn: (d) => comfort.turn(d),
   startTrial: () => trial.start(10),
-  home: () => pads.home(),
   resetHeight: () => seated.reset(),
 } });
 const mine3d = addMyTargets({ scene, gaze, captions, audio });   // your start > task > end interaction (my-interaction.js)
@@ -109,20 +92,9 @@ function renderMode() {
   if (!stereo.enabled) return 'monocular';
   return stereo.fit ? 'binocular (viewer fit)' : 'binocular (StereoEffect)';
 }
-// Cues cycles through three views of the scene: everything, only the geometric solids, only the sofa and the car.
-const CUE_MODES = ['all', 'solids', 'models'];
-const cueIndex = () => { const i = CUE_MODES.indexOf(settings.cues); return i < 0 ? 1 : i; };   // older saved values (true/false) become 'solids'
-function applyCues() {
-  const mode = CUE_MODES[cueIndex()];
-  env.setCues(mode);
-  mine.mine.visible = mode !== 'models';   // your own cube is a solid too
-}
-applyCues();
-env.setShadows(settings.shadows);
-
 const caps = createCapsPanel({ lab: 'a1', look, getRenderMode: renderMode, getInputMode: () => input.mode });
 
-// Sound button, bottom right: the sound starts off; the label shows the current state (also Sound on in Settings and the 3D menu).
+// Sound button, bottom right: the sound starts off; the label shows the current state (also Sound on the glass panel's Access page).
 const soundBtn = button('', () => set('audio', !settings.audio), 'ui');
 soundBtn.id = 'sound';
 function syncSoundBtn() { soundBtn.textContent = settings.audio ? 'Sound: on' : 'Sound: off'; soundBtn.setAttribute('aria-pressed', String(settings.audio)); }
@@ -138,18 +110,13 @@ function setStereo(on) {
 
 document.body.append(
   h('div', { class: 'stack' },             // one column: each button is replaced by its panel when opened
-    caps.showBtn, caps.el, panel.showBtn, panel.el),
+    caps.showBtn, caps.el),
   h('div', { id: 'bar' },
     button('Stereo', () => setStereo(!stereo.enabled), 'act'),
-    button('Turn left (Z)', () => comfort.turn(-1), 'gap'),   // group 2 (dark gray): moving in the scene
-    button('Turn right (C)', () => comfort.turn(1)),
-    button('Recenter (R)', recenter),
-    button('Sky', () => { const k = ['gradient', 'checker', 'dark']; set('sky', k[(k.indexOf(settings.sky) + 1) % k.length]); }, 'muted gap'),   // group 3 (muted gray): how the scene looks
-    button('Cues', () => set('cues', CUE_MODES[(cueIndex() + 1) % CUE_MODES.length]), 'muted'),
-    button('Shadows', () => set('shadows', !settings.shadows), 'muted'),
+    button('Recenter (R)', recenter, 'gap'),   // turning: Z / C keys, the panel's Comfort page, a far-edge tap in stereo, the thumbstick
     button('Exit stereo', () => setStereo(false), 'keep')),   // the only toolbar button shown in stereo
   soundBtn, fps.el);
-fps.el.hidden = !settings.showFps;   // 'Show FPS (developer)' checkbox in the Settings panel
+fps.el.hidden = !settings.showFps;   // 'Show FPS' on the panel's Viewer page
 
 // Keyboard: R recenters (Z / C turn: comfort.js; Enter / Space activate what you look at: input.js).
 // Ignored while typing in a field or choosing in a menu. F is kept free: it is reserved for click / activate later.
@@ -175,9 +142,6 @@ if (navigator.xr) {
 onChange((key) => {
   if (key === 'ipd') stereo.setIpd(settings.ipd);      // eye separation in meters
   if (key === 'viewerFit' || key === 'lensSpacing') stereo.setFit(settings.viewerFit, settings.lensSpacing);
-  if (key === 'sky') env.setSky(settings.sky);
-  if (key === 'cues') applyCues();
-  if (key === 'shadows') env.setShadows(settings.shadows);
   if (key === 'showFps') fps.el.hidden = !settings.showFps;
   if (key === 'audio' || key === 'volume') audio.sync();
   if (key === 'audio') syncSoundBtn();
@@ -240,7 +204,7 @@ renderer.setAnimationLoop((now) => {              // not requestAnimationFrame: 
   if (!renderer.xr.isPresenting) look.update();    // applies the Added latency from the Settings panel
   comfort.update(dt);
   input.update(); badge.update();
-  env.update(t); mine.update(t); speaker.update(t); menu.update(camera); mine3d.update(dt);
+  panel.update(camera); mine3d.update(dt);
   seated.update(); safe.update(dt);
   gaze.update(dt);                                  // after everything that moves the camera or the targets
   audio.update(dt); captions.update(dt);
@@ -254,11 +218,11 @@ startOverlay({
   lines: [
     'Find the 3 pairs of tiles using only your eyes. Look up at Start game until the ring fills.',
     'Move your phone to look around, or drag with finger or mouse. Look at a tile to turn it over.',
-    'Look down to find Pause, Restart and Exit at any time. The 3D menu on your right holds the settings.',
+    'Look down to find Pause, Restart and Exit at any time. The glass panel on your right holds the settings.',
   ],
   onStart: () => { look.requestPermission(); audio.start(); },   // no await before these: iOS and AudioContext need the gesture
 });
 
 window.hcd = { platform, renderer, scene, camera, rig, look, stereo, comfort, fps, settings, caps, panel, env, adapt,   // handy in the console
-  gaze, audio, captions, input, trial, menu, pads, seated, safe, badge, mine: mine3d,
+  gaze, audio, captions, input, trial, pads, seated, safe, badge, mine: mine3d,
   angularSize: (obj) => angularSize(obj, camera), angularSizes: () => angularSizes(gaze, camera) };

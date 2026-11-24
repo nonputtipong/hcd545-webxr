@@ -28,7 +28,7 @@ export class GazeSystem {
     this.reticle.renderOrder = 999;
     const dot = new THREE.Mesh(new THREE.CircleGeometry(0.006, 16), headLockedMaterial(0xffffff));
     const base = new THREE.Mesh(new THREE.RingGeometry(0.03, 0.036, 48), headLockedMaterial(0xffffff, 0.45));
-    this.fill = new THREE.Mesh(new THREE.BufferGeometry(), headLockedMaterial(0x00e676));
+    this.fill = new THREE.Mesh(new THREE.BufferGeometry(), headLockedMaterial(0x6fdcc6));   // palette teal (scene.js)
     [dot, base, this.fill].forEach((m) => { m.renderOrder = 999; m.frustumCulled = false; this.reticle.add(m); });
     // Contrast mode: a dark halo behind the ring so it reads on any background (child 3: the code above indexes children 0-2).
     this.halo = new THREE.Mesh(new THREE.RingGeometry(0.026, 0.056, 48), headLockedMaterial(0x000000, 0.85));
@@ -44,7 +44,7 @@ export class GazeSystem {
     this.base.geometry.dispose();
     this.base.geometry = on ? new THREE.RingGeometry(0.03, 0.052, 48) : new THREE.RingGeometry(0.03, 0.036, 48);
     this.base.material.opacity = on ? 1 : 0.45;
-    this.fill.material.color.setHex(on ? 0xffeb3b : 0x00e676);
+    this.fill.material.color.setHex(on ? 0xffeb3b : 0x6fdcc6);
     this.halo.visible = on;
     this.lastStep = -1;
   }

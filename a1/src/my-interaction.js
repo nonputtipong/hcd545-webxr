@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { settings, onChange } from './settings.js';
 import { Button3D } from './menu.js';
+import { PALETTE } from './scene.js';
 
 // Assignment 1: a gaze-only memory game.  start -> play -> end -> (Play again / Restart / Exit) -> start
 //   start : one "Start game" button above the grid (a deliberate look up, so the game never starts by accident).
@@ -11,9 +12,9 @@ import { Button3D } from './menu.js';
 // safe.js calls reset() from Restart and Exit.
 
 const SYMBOLS = [
-  { name: 'Circle', color: '#e53935', freq: 523 },     // C5
-  { name: 'Triangle', color: '#1e88e5', freq: 659 },   // E5
-  { name: 'Square', color: '#2e7d32', freq: 784 },     // G5
+  { name: 'Circle', color: '#d94a64', freq: 523 },     // C5 (rose)
+  { name: 'Triangle', color: '#2f6fd6', freq: 659 },   // E5 (blue)
+  { name: 'Square', color: '#1f8f6c', freq: 784 },     // G5 (green); all three at least 4.5:1 on the cream face
 ];
 const TILE = 0.5;        // meters: about 9 degrees wide from the Home position (3.2 m away)
 const GAP = 0.65;        // center to center
@@ -35,16 +36,26 @@ const fanfare = (ctx) => makeBuffer(ctx, 0.9, (t) => {
   return 0.45 * Math.exp(-(t % 0.3) * 6) * Math.sin(2 * Math.PI * f * t);
 });
 
-// ---- Tile faces: drawn on a canvas -------------------------------------------------------------------------------
+// ---- Tile faces: drawn on a canvas (rounded corners: the card is transparent outside them) -------------------------
 function faceTexture(sym, matched) {
   const c = document.createElement('canvas'); c.width = c.height = 256;
   const g = c.getContext('2d'), hi = settings.contrast;
-  g.fillStyle = sym ? (hi ? '#000000' : '#ffffff') : (hi ? '#000000' : '#283593');
-  g.fillRect(0, 0, 256, 256);
-  if (hi || matched) { g.strokeStyle = matched ? '#00e676' : '#ffffff'; g.lineWidth = 16; g.strokeRect(8, 8, 240, 240); }
+  g.beginPath(); g.roundRect(0, 0, 256, 256, 36);
+  if (hi) g.fillStyle = '#000000';
+  else if (sym) g.fillStyle = PALETTE.cream;
+  else {                                              // back: deep indigo, lighter at the top
+    const grad = g.createLinearGradient(0, 0, 0, 256); grad.addColorStop(0, '#3a428a'); grad.addColorStop(1, '#232a5e');
+    g.fillStyle = grad;
+  }
+  g.fill();
+  if (hi || matched || !sym) {
+    g.beginPath(); g.roundRect(12, 12, 232, 232, 26);
+    g.strokeStyle = matched ? (hi ? '#00e676' : '#2fbf9a') : hi ? '#ffffff' : 'rgba(244,200,106,0.55)';
+    g.lineWidth = matched || hi ? 14 : 4; g.stroke();
+  }
   g.textAlign = 'center'; g.textBaseline = 'middle';
   if (!sym) {                                         // back of the tile
-    g.fillStyle = hi ? '#ffeb3b' : '#ffffff'; g.font = 'bold 150px sans-serif';
+    g.fillStyle = hi ? '#ffeb3b' : PALETTE.gold; g.font = 'bold 150px sans-serif';
     g.fillText('?', 128, 136);
   } else {
     g.fillStyle = hi ? '#ffeb3b' : sym.color;
@@ -53,7 +64,7 @@ function faceTexture(sym, matched) {
     if (sym.name === 'Triangle') { g.moveTo(128, 36); g.lineTo(196, 160); g.lineTo(60, 160); g.closePath(); }
     if (sym.name === 'Square') g.rect(68, 42, 120, 120);
     g.fill();
-    g.fillStyle = hi ? '#ffffff' : '#111111'; g.font = 'bold 50px sans-serif';
+    g.fillStyle = hi ? '#ffffff' : PALETTE.ink; g.font = 'bold 50px sans-serif';
     g.fillText(matched ? `${sym.name} ✓` : sym.name, 128, 212, 240);
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
@@ -84,10 +95,10 @@ export function addMyTargets({ scene, gaze, captions, audio }) {
   addSound(root);
 
   // ---- Buttons and the result card (Button3D from menu.js: contrast mode and hover come for free) ------------------
-  const green = { base: 0x1b5e20, hover: 0x2e7d32 };
+  const green = { base: 'rgba(111,220,198,0.5)', hover: 'rgba(111,220,198,0.8)' };   // palette teal, as glass
   const startBtn = new Button3D({ label: 'Start\ngame', w: 0.7, h: 0.36, colors: green, onActivate: () => begin() });
   const againBtn = new Button3D({ label: 'Play\nagain', w: 0.7, h: 0.36, colors: green, onActivate: () => begin() });
-  const result = new Button3D({ label: '', w: 1.4, h: 0.5, colors: { base: 0x1a1a1a, hover: 0x1a1a1a }, onActivate: () => {} });
+  const result = new Button3D({ label: '', w: 1.4, h: 0.5, colors: { base: 'rgba(29,33,64,0.8)', hover: 'rgba(29,33,64,0.8)' }, onActivate: () => {} });
   // Start and Play again sit ABOVE the tile grid (about 17 degrees up), never where a tile appears: otherwise one long look
   // would press Start and then flip the tile behind it without a decision.
   startBtn.group.position.set(0, 0.95, 0);
@@ -98,9 +109,8 @@ export function addMyTargets({ scene, gaze, captions, audio }) {
 
   // ---- Tiles ------------------------------------------------------------------------------------------------------
   const tiles = POS.map((where, i) => {
-    const front = new THREE.MeshBasicMaterial();
-    const side = new THREE.MeshStandardMaterial({ color: 0x9e9e9e });
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(TILE, TILE, 0.04), [side, side, side, side, front, side]);   // index 4 = +z face, toward Home
+    const front = new THREE.MeshBasicMaterial({ transparent: true });   // unlit, so the face reads the same under any light
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(TILE, TILE), front);   // a flat card facing Home
     mesh.position.set(((i % 3) - 1) * GAP, i < 3 ? 0.375 : -0.375, 0);
     const tile = { mesh, front, where, sym: null, open: false, matched: false, hover: false };
     mesh.userData.target = {

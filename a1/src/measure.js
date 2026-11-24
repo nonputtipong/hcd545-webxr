@@ -3,7 +3,7 @@ import * as THREE from 'three';
 // Angular size of an object as seen from the camera. A common guideline: a gaze target should cover at least 3 degrees of view.
 // Takes the bounding-box corners of the visible meshes in world space and measures the angle between the outermost
 // corners, seen from a camera that looks at the object's center. Rotated meshes come out slightly too large (box corners).
-// Usage in the console:  hcd.angularSize(hcd.menu.buttons.home.group)   ->  { width, height, min, distance }  (degrees, meters)
+// Usage in the console:  hcd.angularSize(hcd.panel.buttons.reset.group)   ->  { width, height, min, distance }  (degrees, meters)
 //                        hcd.angularSizes()                               ->  table for every gaze target
 const _probe = new THREE.PerspectiveCamera();
 const _v = new THREE.Vector3();

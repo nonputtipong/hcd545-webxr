@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { settings } from './settings.js';
-import { Button3D } from './menu.js';
+import { Button3D, GLASS } from './menu.js';
 
 // Safe harbor: a way to pause, restart or leave that is reachable by gaze at any time, in mono, stereo and headset.
 // Design: a dock of gaze targets that is BODY-locked (it follows the user, not the head) and sits about 45 degrees below the
@@ -17,9 +17,8 @@ export function createSafeHarbour({ scene, camera, gaze, renderer, stereo, setSt
   const group = new THREE.Group();
   scene.add(group);
 
-  const grey = { base: 0x6b5a00, hover: 0xc9a800 };
-  const red = { base: 0x8b1a1a, hover: 0xd32f2f };
-  const graphite = { base: 0x333333, hover: 0x5a5a5a };   // the same as the 3D menu buttons
+  const gold = { base: 'rgba(244,200,106,0.4)', hover: 'rgba(244,200,106,0.7)' };   // the palette's accents (scene.js), as glass
+  const rose = { base: 'rgba(239,123,139,0.45)', hover: 'rgba(239,123,139,0.75)' };
   const api = {};
   const make = (label, x, y, colors, onActivate) => {
     const b = new Button3D({ label, w: 0.3, h: 0.18, onActivate, colors, safe: true });
@@ -28,10 +27,10 @@ export function createSafeHarbour({ scene, camera, gaze, renderer, stereo, setSt
     return b;
   };
 
-  const pause = make('Pause', -0.34, -0.1, grey, () => api.pause());
-  const restart = make('Restart', 0, -0.1, graphite, () => api.restart());
-  const exit = make('Exit', 0.34, -0.1, red, () => api.exit());
-  const exitStereo = make('Exit\nstereo', 0, 0.12, red, () => { setStereo(false); say('Left stereo'); });
+  const pause = make('Pause', -0.34, -0.1, gold, () => api.pause());
+  const restart = make('Restart', 0, -0.1, GLASS, () => api.restart());
+  const exit = make('Exit', 0.34, -0.1, rose, () => api.exit());
+  const exitStereo = make('Exit\nstereo', 0, 0.12, rose, () => { setStereo(false); say('Left stereo'); });
 
   Object.assign(api, {
     group, buttons: { pause, restart, exit, exitStereo },

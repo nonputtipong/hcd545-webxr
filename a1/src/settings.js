@@ -8,10 +8,6 @@ const prefersReduced = (() => {
 })();
 
 export const defaults = {
-  // Lab 1
-  sky: 'gradient',        // 'gradient' | 'checker' | 'dark'
-  shadows: true,          // sun shadows on or off (they show which objects float and which sit on the floor)
-  cues: 'all',            // scale cues (the sofa and car download when shown): 'all' | 'solids' (geometric solids only) | 'models' (sofa and car only)
   // Lab 2
   ipd: 0.064,             // meters, used by StereoEffect.setEyeSeparation
   viewerFit: false,       // stereo view: draw each eye under its lens, as in a cardboard viewer (stereo.js)
@@ -25,11 +21,11 @@ export const defaults = {
   targetScale: 1.0,       // 0.8 - 1.6
   reducedMotion: prefersReduced,
   captions: true,
-  audio: false,           // off until you press the Sound button (bottom right), the 3D menu or Sound on in Settings
+  audio: false,           // off until you press the Sound button (bottom right) or Sound on the glass panel
   volume: 0.8,
   // Added in Lab 2 and Lab 3 (unused keys are harmless in Lab 1)
   showFps: true,          // 'Show FPS (developer)': the FPS box; keep it on in the labs
-  contrast: false,        // high-contrast mode (3D menu, pads, ring, captions, DOM panels)
+  contrast: false,        // high-contrast mode (glass panel, buttons, tiles, pads, ring, captions, DOM panels)
   seated: false,          // seated mode: eye height is held at 1.6 m; 'Reset height' recalibrates (headset sessions)
 };
 

@@ -15,37 +15,6 @@ export function button(label, onClick, cls = '') {
   return h('button', { type: 'button', class: 'btn ' + cls, onClick }, label);
 }
 
-export function slider({ label, min, max, step, value, format = (v) => v, onInput }) {
-  const out = h('output', {}, String(format(value)));
-  const input = h('input', { type: 'range', min, max, step, value });
-  input.addEventListener('input', () => {
-    const v = parseFloat(input.value);
-    out.textContent = String(format(v));
-    onInput(v);
-  });
-  const el = h('label', { class: 'row' }, h('span', {}, label), input, out);
-  el.sync = (v) => { input.value = v; out.textContent = String(format(v)); };
-  return el;
-}
-
-export function checkbox({ label, value, onInput }) {
-  const input = h('input', { type: 'checkbox' });
-  input.checked = !!value;
-  input.addEventListener('change', () => onInput(input.checked));
-  const el = h('label', { class: 'row check' }, input, h('span', {}, label));
-  el.sync = (v) => { input.checked = !!v; };
-  return el;
-}
-
-export function select({ label, options, value, onInput }) {
-  const sel = h('select', {}, options.map(([v, text]) => h('option', { value: v }, text)));
-  sel.value = value;
-  sel.addEventListener('change', () => onInput(sel.value));
-  const el = h('label', { class: 'row' }, h('span', {}, label), sel);
-  el.sync = (v) => { sel.value = v; };
-  return el;
-}
-
 // A floating panel with a close button. The caller puts a matching "show" button on screen (see capabilities.js).
 export function closablePanel(title, onClose, ...kids) {
   return h('div', { class: 'ui panel' },
