@@ -39,7 +39,7 @@ export function createSettingsPanel({ scene, gaze, actions }) {
     Gaze: [
       stepper('Dwell time', () => `${settings.dwell.toFixed(1)} s`, () => step('dwell', -0.1, 0.5, 3), () => step('dwell', 0.1, 0.5, 3)),
       stepper('Target size', () => `${settings.targetScale.toFixed(1)}x`, () => step('targetScale', -0.1, 0.8, 1.6), () => step('targetScale', 0.1, 0.8, 1.6)),
-      wide('Gaze trial', () => 'Start 10 targets', () => actions.startTrial()),
+      wide('Gaze trial', () => 'Start 10-target trial', () => actions.startTrial()),
       { name: 'Last trial', value: () => lastTrial, buttons: [] },
     ],
     Comfort: [
@@ -68,7 +68,7 @@ export function createSettingsPanel({ scene, gaze, actions }) {
       stepper('IPD', () => `${Math.round(settings.ipd * 1000)} mm`, () => stepIpd(-3), () => stepIpd(3)),
       wide('Viewer fit', () => onOff(settings.viewerFit), () => set('viewerFit', !settings.viewerFit)),
       stepper('Lens spacing', () => `${settings.lensSpacing} mm`, () => step('lensSpacing', -1, 50, 75, 0), () => step('lensSpacing', 1, 50, 75, 0)),
-      wide('Show FPS', () => onOff(settings.showFps), () => set('showFps', !settings.showFps)),
+      wide('Show FPS (developer)', () => onOff(settings.showFps), () => set('showFps', !settings.showFps)),
     ],
   };
   const names = Object.keys(pages);

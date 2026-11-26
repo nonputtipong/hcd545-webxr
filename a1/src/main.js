@@ -116,7 +116,7 @@ document.body.append(
     button('Recenter (R)', recenter, 'gap'),   // turning: Z / C keys, the panel's Comfort page, a far-edge tap in stereo, the thumbstick
     button('Exit stereo', () => setStereo(false), 'keep')),   // the only toolbar button shown in stereo
   soundBtn, fps.el);
-fps.el.hidden = !settings.showFps;   // 'Show FPS' on the panel's Viewer page
+fps.el.hidden = !settings.showFps;   // 'Show FPS (developer)' on the panel's Viewer page
 
 // Keyboard: R recenters (Z / C turn: comfort.js; Enter / Space activate what you look at: input.js).
 // Ignored while typing in a field or choosing in a menu. F is kept free: it is reserved for click / activate later.
@@ -201,7 +201,7 @@ renderer.setAnimationLoop((now) => {              // not requestAnimationFrame: 
   const t = now / 1000, dt = Math.min(Math.max(t - last, 0), 0.1);   // dt: seconds since the last frame, capped at 0.1 s
   last = t;
   fps.tick(dt);
-  if (!renderer.xr.isPresenting) look.update();    // applies the Added latency from the Settings panel
+  if (!renderer.xr.isPresenting) look.update();    // applies settings.latencyMs (0, set in my-comfort.js; no panel control)
   comfort.update(dt);
   input.update(); badge.update();
   panel.update(camera); mine3d.update(dt);
